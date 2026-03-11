@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATS Master – Juego de Reclutamiento</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#080c10;
+  --surface:#0f1419;
+  --surface2:#151c24;
+  --border:#1e2a35;
+  --cyan:#00e5ff;
+  --teal:#00b4d8;
+  --orange:#ff9f1c;
+  --green:#06ffa5;
+  --red:#ff4d6d;
+  --yellow:#ffd60a;
+  --text:#d0e8f0;
+  --muted:#4a6272;
+  --font-display:'Syne',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-mono);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:20px;position:relative;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 0%, rgba(0,229,255,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 30% at 80% 100%, rgba(0,180,216,0.05) 0%, transparent 60%);
+}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(0,229,255,0.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,0.025) 1px,transparent 1px);
+  background-size:50px 50px;
+}
+#app{position:relative;z-index:2;width:100%;max-width:760px;}
+
+/* screens */
+.screen{display:none;}
+.screen.active{display:block;animation:fadeUp .45s cubic-bezier(.22,1,.36,1) both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
+
+/* ─── INTRO ─── */
+.intro{text-align:center;}
+.sys-label{font-size:9px;letter-spacing:7px;color:var(--cyan);margin-bottom:18px;opacity:.7;}
+.intro-title{
+  font-family:var(--font-display);font-size:clamp(44px,11vw,88px);
+  font-weight:800;line-height:.95;color:#fff;margin-bottom:6px;
+}
+.intro-title .hl{color:var(--cyan);}
+.intro-sub{font-size:10px;letter-spacing:5px;color:var(--orange);margin-bottom:38px;}
+
+.intro-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px;text-align:left;}
+@media(max-width:500px){.intro-grid{grid-template-columns:1fr;}}
+.intro-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:18px 20px;
+}
+.ic-icon{font-size:22px;margin-bottom:8px;}
+.ic-title{font-family:var(--font-display);font-size:13px;font-weight:700;color:#fff;margin-bottom:6px;}
+.ic-desc{font-size:11px;color:var(--muted);line-height:1.75;}
+
+.intro-info{
+  background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.15);
+  border-left:3px solid var(--cyan);border-radius:10px;
+  padding:20px 22px;margin-bottom:28px;text-align:left;
+  font-size:12px;color:#7ba8bc;line-height:1.9;
+}
+.intro-info strong{color:var(--text);}
+
+.stats-row{display:flex;gap:24px;justify-content:center;margin-bottom:30px;}
+.stat{text-align:center;}
+.stat-n{font-family:var(--font-display);font-size:32px;font-weight:800;}
+.stat-l{font-size:9px;letter-spacing:3px;color:var(--muted);}
+
+/* ─── BUTTONS ─── */
+.btn-start{
+  background:linear-gradient(135deg,#00e5ff,#0077b6);
+  border:none;color:#000;font-family:var(--font-mono);
+  font-size:11px;font-weight:700;letter-spacing:5px;
+  padding:18px 56px;cursor:pointer;border-radius:8px;
+  text-transform:uppercase;
+  box-shadow:0 0 40px rgba(0,229,255,0.3);
+  transition:transform .2s,box-shadow .2s;
+}
+.btn-start:hover{transform:scale(1.04);box-shadow:0 0 60px rgba(0,229,255,0.55);}
+
+.btn-check{
+  background:linear-gradient(135deg,#00e5ff,#0077b6);
+  border:none;color:#000;font-family:var(--font-mono);
+  font-size:10px;font-weight:700;letter-spacing:4px;
+  padding:13px 34px;cursor:pointer;border-radius:7px;
+  text-transform:uppercase;
+  box-shadow:0 0 20px rgba(0,229,255,0.25);
+  transition:transform .2s;display:none;
+}
+.btn-check.show{display:inline-block;}
+.btn-check:hover{transform:scale(1.04);}
+
+.btn-next{
+  background:transparent;border:1px solid rgba(0,229,255,0.35);
+  color:var(--cyan);font-family:var(--font-mono);
+  font-size:10px;font-weight:500;letter-spacing:3px;
+  padding:13px 34px;cursor:pointer;border-radius:7px;
+  text-transform:uppercase;transition:all .2s;display:none;
+}
+.btn-next.show{display:inline-block;}
+.btn-next:hover{background:rgba(0,229,255,0.08);}
+
+.btn-replay{
+  background:transparent;border:1px solid rgba(0,229,255,0.35);
+  color:var(--cyan);font-family:var(--font-mono);
+  font-size:10px;font-weight:500;letter-spacing:3px;
+  padding:14px 38px;cursor:pointer;border-radius:7px;
+  text-transform:uppercase;transition:all .2s;
+}
+.btn-replay:hover{background:rgba(0,229,255,0.08);}
+
+/* ─── GAME HEADER ─── */
+.g-header{display:flex;align-items:center;gap:12px;margin-bottom:22px;}
+.prog-track{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--orange));transition:width .6s ease;border-radius:2px;}
+.g-tag{padding:5px 13px;border-radius:5px;font-size:9px;letter-spacing:3px;font-weight:700;white-space:nowrap;}
+.g-pts{background:var(--surface);border:1px solid var(--border);padding:5px 13px;border-radius:5px;font-size:10px;color:var(--orange);white-space:nowrap;}
+
+/* ─── Q PANEL ─── */
+.q-panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:26px 28px;margin-bottom:20px;
+}
+.q-meta{font-size:9px;letter-spacing:3px;margin-bottom:10px;}
+.q-title{font-family:var(--font-display);font-size:clamp(17px,4vw,23px);font-weight:700;color:#fff;margin-bottom:12px;}
+.q-body{font-size:12px;color:#7ba8bc;line-height:1.9;}
+.q-body strong{color:var(--text);}
+.q-body code{
+  background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);
+  color:var(--cyan);padding:2px 7px;border-radius:4px;font-size:11px;
+}
+
+/* ─── TRUE/FALSE ─── */
+.tf-options{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
+@media(max-width:480px){.tf-options{grid-template-columns:1fr;}}
+.tf-btn{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:22px;cursor:pointer;
+  font-family:var(--font-mono);font-size:13px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;color:var(--text);
+  transition:all .2s;text-align:center;
+}
+.tf-btn:hover:not(.locked){border-color:var(--cyan);background:rgba(0,229,255,0.06);color:#fff;}
+.tf-btn.selected-true{border-color:var(--cyan);background:rgba(0,229,255,0.08);color:var(--cyan);}
+.tf-btn.selected-false{border-color:var(--orange);background:rgba(255,159,28,0.08);color:var(--orange);}
+.tf-btn.correct{border-color:var(--green)!important;background:rgba(6,255,165,0.07)!important;color:var(--green)!important;}
+.tf-btn.wrong{border-color:var(--red)!important;background:rgba(255,77,109,0.07)!important;color:var(--red)!important;}
+
+/* ─── MCQ ─── */
+.mcq-options{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+.mcq-opt{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:9px;padding:16px 18px;cursor:pointer;
+  display:flex;gap:14px;align-items:flex-start;
+  transition:all .2s;
+}
+.mcq-opt:hover:not(.locked){border-color:var(--cyan);background:rgba(0,229,255,0.04);}
+.mcq-opt.selected{border-color:var(--cyan);background:rgba(0,229,255,0.06);}
+.mcq-opt.correct{border-color:var(--green)!important;background:rgba(6,255,165,0.06)!important;}
+.mcq-opt.wrong{border-color:var(--red)!important;background:rgba(255,77,109,0.06)!important;}
+.mcq-badge{
+  min-width:26px;height:26px;border-radius:5px;
+  background:rgba(255,255,255,0.05);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;flex-shrink:0;color:var(--muted);
+  transition:all .2s;
+}
+.mcq-opt.selected .mcq-badge{border-color:var(--cyan);color:var(--cyan);}
+.mcq-opt.correct .mcq-badge{border-color:var(--green);color:var(--green);}
+.mcq-opt.wrong .mcq-badge{border-color:var(--red);color:var(--red);}
+.mcq-text{font-size:12px;color:var(--text);line-height:1.75;}
+
+/* ─── MATCH ─── */
+.match-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+@media(max-width:500px){.match-layout{grid-template-columns:1fr;}}
+.match-col-label{font-size:9px;letter-spacing:3px;color:var(--muted);margin-bottom:10px;}
+.match-item{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:12px 14px;margin-bottom:8px;
+  font-size:11px;color:var(--text);line-height:1.6;cursor:pointer;
+  transition:all .2s;position:relative;
+}
+.match-item:hover:not(.locked){border-color:var(--cyan);}
+.match-item.active{border-color:var(--cyan);background:rgba(0,229,255,0.07);color:var(--cyan);}
+.match-item.matched-correct{border-color:var(--green);background:rgba(6,255,165,0.06);color:var(--green);cursor:default;}
+.match-item.matched-wrong{border-color:var(--red);background:rgba(255,77,109,0.06);color:var(--red);}
+.match-item.matched-correct::after,.match-item.matched-wrong::after{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  font-size:13px;
+}
+.match-item.matched-correct::after{content:'✓';}
+.match-item.matched-wrong::after{content:'✗';}
+.match-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--muted);display:inline-block;margin-right:8px;
+  transition:background .2s;
+}
+.match-item.active .match-dot{background:var(--cyan);}
+.match-item.matched-correct .match-dot{background:var(--green);}
+
+/* ─── CV CORRECTOR ─── */
+.cv-box{
+  background:#0a1520;border:1px solid var(--border);
+  border-radius:10px;padding:20px 22px;margin-bottom:16px;
+  font-size:12px;line-height:2;
+}
+.cv-line{display:flex;align-items:flex-start;gap:10px;padding:4px 0;}
+.cv-error{
+  background:rgba(255,77,109,0.1);border:1px solid rgba(255,77,109,0.25);
+  border-radius:5px;padding:3px 8px;cursor:pointer;color:var(--red);
+  transition:all .2s;display:inline-block;margin:0 2px;
+}
+.cv-error:hover:not(.locked){background:rgba(255,77,109,0.2);}
+.cv-error.found{background:rgba(6,255,165,0.1);border-color:rgba(6,255,165,0.3);color:var(--green);}
+.cv-error.missed{background:rgba(255,159,28,0.1);border-color:rgba(255,159,28,0.3);color:var(--orange);}
+.cv-ok{color:#4a7a8a;}
+.cv-hint{font-size:10px;color:var(--muted);margin-bottom:12px;letter-spacing:1px;}
+.error-counter{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:12px 16px;margin-bottom:16px;
+  font-size:11px;color:var(--muted);display:flex;gap:20px;flex-wrap:wrap;
+}
+.error-counter span{color:#fff;font-weight:700;}
+
+/* ─── SORT (config priority) ─── */
+.sort-pool{
+  background:rgba(255,255,255,0.02);border:1px dashed var(--border);
+  border-radius:10px;padding:14px;margin-bottom:14px;
+  min-height:60px;
+}
+.sort-pool-lbl{font-size:9px;letter-spacing:3px;color:var(--muted);margin-bottom:10px;}
+.sort-zone{
+  background:rgba(255,255,255,0.02);border:1px solid var(--border);
+  border-radius:10px;padding:14px;
+}
+.sort-zone-lbl{font-size:9px;letter-spacing:3px;color:var(--muted);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.sort-slots{display:flex;flex-direction:column;gap:8px;}
+.sort-slot{
+  border:1px dashed rgba(255,255,255,0.1);border-radius:7px;
+  padding:10px 14px;min-height:44px;display:flex;align-items:center;
+  font-size:10px;color:var(--muted);transition:all .2s;
+}
+.sort-slot.drop-target{border-color:var(--cyan);background:rgba(0,229,255,0.06);}
+.sort-slot.filled{border-style:solid;border-color:var(--border);}
+
+/* ─── DRAG CARDS ─── */
+.cards-pool{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0;}
+.dcard{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:7px;padding:10px 14px;
+  font-size:11px;color:var(--text);line-height:1.55;
+  cursor:grab;user-select:none;position:relative;
+  transition:transform .15s,box-shadow .15s,border-color .15s,opacity .2s;
+}
+.dcard:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.5);border-color:var(--cyan);}
+.dcard.dragging{opacity:.35;cursor:grabbing;}
+.dcard.dc-correct{background:rgba(6,255,165,0.07);border-color:var(--green);color:var(--green);}
+.dcard.dc-wrong{background:rgba(255,77,109,0.07);border-color:var(--red);color:var(--red);}
+.dcard .ri{display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:13px;}
+.dcard.dc-correct .ri,.dcard.dc-wrong .ri{display:block;}
+
+/* ─── FEEDBACK ─── */
+.fb-panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:20px 22px;
+  margin-bottom:16px;display:none;
+}
+.fb-panel.show{display:block;animation:fadeUp .3s ease both;}
+.fb-score-row{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;}
+.fb-score{font-family:var(--font-display);font-size:26px;font-weight:800;}
+.fb-pts{font-size:10px;color:var(--muted);letter-spacing:2px;}
+.fb-headline{font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:14px;}
+.fb-items{display:flex;flex-direction:column;gap:8px;}
+.fb-row{
+  display:flex;gap:10px;align-items:flex-start;
+  padding:10px 12px;border-radius:7px;font-size:11px;line-height:1.75;
+}
+.fb-row.ok{background:rgba(6,255,165,0.06);border:1px solid rgba(6,255,165,0.18);color:#7fffd4;}
+.fb-row.bad{background:rgba(255,77,109,0.06);border:1px solid rgba(255,77,109,0.18);color:#ffb3be;}
+.fb-row.info{background:rgba(0,229,255,0.05);border:1px solid rgba(0,229,255,0.15);color:#7dd9f0;}
+.fb-icon{flex-shrink:0;font-size:14px;}
+
+.action-row{display:flex;justify-content:flex-end;gap:12px;margin-top:4px;}
+
+/* ─── RESULTS ─── */
+.res{text-align:center;}
+.res-trophy{font-size:70px;margin-bottom:14px;}
+.res-sys{font-size:9px;letter-spacing:6px;color:var(--cyan);margin-bottom:10px;opacity:.7;}
+.res-title{font-family:var(--font-display);font-size:clamp(22px,5vw,36px);font-weight:800;color:#fff;margin-bottom:12px;}
+.res-score-wrap{margin-bottom:28px;}
+.res-score{
+  font-family:var(--font-display);font-size:clamp(52px,12vw,80px);font-weight:800;
+  background:linear-gradient(135deg,var(--cyan),var(--orange));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.res-denom{font-size:13px;color:var(--muted);letter-spacing:3px;}
+.res-msg{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:20px 24px;
+  margin-bottom:22px;color:#7ba8bc;font-size:12px;line-height:1.95;
+}
+.res-hist{display:flex;flex-direction:column;gap:8px;margin-bottom:26px;text-align:left;}
+.rh-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 14px;border-radius:7px;font-size:11px;
+}
+.rh-item.ok{background:rgba(6,255,165,0.04);border:1px solid rgba(6,255,165,0.16);}
+.rh-item.fail{background:rgba(255,77,109,0.04);border:1px solid rgba(255,77,109,0.16);}
+.rh-tag{font-size:9px;letter-spacing:2px;min-width:110px;}
+.rh-name{color:#7ba8bc;}
+
+.res-tips{
+  background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.15);
+  border-radius:10px;padding:20px 22px;margin-bottom:28px;text-align:left;
+}
+.rt-label{font-size:9px;letter-spacing:4px;color:var(--cyan);margin-bottom:14px;}
+.rt-tip{display:flex;gap:10px;margin-bottom:10px;font-size:11px;color:#7ba8bc;line-height:1.8;}
+.rt-tip span:first-child{color:var(--cyan);flex-shrink:0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ══ INTRO ══ -->
+<div id="screen-intro" class="screen active intro">
+  <div class="sys-label">SISTEMA DE ENTRENAMIENTO // RRHH</div>
+  <div class="intro-title">ATS<br><span class="hl">Master</span></div>
+  <div class="intro-sub">DOMINA LOS APPLICANT TRACKING SYSTEMS</div>
+
+  <div class="intro-grid">
+    <div class="intro-card">
+      <div class="ic-icon">🔍</div>
+      <div class="ic-title">Parsing de CVs</div>
+      <div class="ic-desc">Cómo el ATS lee, interpreta y clasifica los documentos de candidatos.</div>
+    </div>
+    <div class="intro-card">
+      <div class="ic-icon">⚙️</div>
+      <div class="ic-title">Configuración y Filtros</div>
+      <div class="ic-desc">Parámetros, criterios eliminatorios y flujos de trabajo del sistema.</div>
+    </div>
+    <div class="intro-card">
+      <div class="ic-icon">🚨</div>
+      <div class="ic-title">Errores Comunes</div>
+      <div class="ic-desc">Fallas frecuentes al implementar y operar un ATS en tu empresa.</div>
+    </div>
+    <div class="intro-card">
+      <div class="ic-icon">📊</div>
+      <div class="ic-title">Métricas y Reportes</div>
+      <div class="ic-desc">KPIs clave: time-to-hire, source of hire, conversion rates y más.</div>
+    </div>
+  </div>
+
+  <div class="intro-info">
+    Este juego combina <strong>7 mecánicas diferentes</strong>: verdadero/falso, opción múltiple, detectar errores, emparejar conceptos y ordenar prioridades. Cada nivel tiene retroalimentación detallada para que aprendas mientras juegas.
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-n" style="color:var(--cyan)">7</div><div class="stat-l">NIVELES</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--orange)">700</div><div class="stat-l">PUNTOS</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--green)">~15</div><div class="stat-l">MINUTOS</div></div>
+  </div>
+
+  <button class="btn-start" onclick="startGame()">INICIAR SISTEMA →</button>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="screen-game" class="screen">
+  <div class="g-header">
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="g-tag" id="g-tag"></div>
+    <div class="g-pts">★ <span id="g-pts-val">0</span></div>
+  </div>
+  <div class="q-panel">
+    <div class="q-meta" id="q-meta"></div>
+    <div class="q-title" id="q-title"></div>
+    <div class="q-body" id="q-body"></div>
+  </div>
+  <div id="game-area"></div>
+  <div class="fb-panel" id="fb-panel">
+    <div class="fb-score-row">
+      <div class="fb-score" id="fb-score"></div>
+      <div class="fb-pts" id="fb-pts-label"></div>
+    </div>
+    <div class="fb-headline" id="fb-headline"></div>
+    <div class="fb-items" id="fb-items"></div>
+  </div>
+  <div class="action-row">
+    <button class="btn-check" id="btn-check" onclick="checkAnswer()">VERIFICAR →</button>
+    <button class="btn-next"  id="btn-next"  onclick="nextLevel()">—</button>
+  </div>
+</div>
+
+<!-- ══ RESULTS ══ -->
+<div id="screen-results" class="screen res">
+  <div class="res-trophy" id="res-trophy"></div>
+  <div class="res-sys">REPORTE FINAL // ATS MASTER</div>
+  <div class="res-title" id="res-title"></div>
+  <div class="res-score-wrap">
+    <div class="res-score" id="res-score"></div>
+    <div class="res-denom">PUNTOS DE 700</div>
+  </div>
+  <div class="res-msg" id="res-msg"></div>
+  <div class="res-hist" id="res-hist"></div>
+  <div class="res-tips">
+    <div class="rt-label">// CLAVES PARA DOMINAR UN ATS</div>
+    <div class="rt-tip"><span>→</span><span>El parsing falla con tablas, columnas múltiples y PDFs escaneados. Siempre orienta a candidatos sobre el formato.</span></div>
+    <div class="rt-tip"><span>→</span><span>Las palabras clave deben coincidir exactamente con el lenguaje de la industria, no con jerga interna.</span></div>
+    <div class="rt-tip"><span>→</span><span>Un ATS mal configurado puede descartar hasta el 75% de candidatos calificados por criterios erróneos.</span></div>
+    <div class="rt-tip"><span>→</span><span>El time-to-hire y el source-of-hire son las métricas más accionables para optimizar tu proceso.</span></div>
+    <div class="rt-tip"><span>→</span><span>Auditar el ATS cada trimestre evita sesgos algorítmicos acumulados en los filtros.</span></div>
+  </div>
+  <button class="btn-replay" onclick="restartGame()">↺ JUGAR DE NUEVO</button>
+</div>
+
+</div><!-- #app -->
+<script>
+// ═══════════════════════════════════
+// LEVELS DATA
+// ═══════════════════════════════════
+const LEVELS = [
+
+  // LV1 – True/False: parsing myths
+  {
+    id:1, topic:"PARSING DE CVs", color:"#00e5ff", type:"tf", pts:100,
+    title:"Mitos y realidades del parsing de CVs",
+    body:"El ATS analiza los CVs automáticamente. Pero no todo lo que se cree sobre este proceso es cierto. Indica si cada afirmación es <strong>VERDADERA</strong> o <strong>FALSA</strong>.",
+    statements:[
+      {text:"Un ATS puede leer correctamente un CV en formato de tabla con múltiples columnas.", answer:false,
+       feedback:"FALSO. La mayoría de los ATS tienen dificultades con tablas complejas. El parsing extrae texto en orden lineal y las columnas generan datos mezclados o perdidos."},
+      {text:"Los CVs guardados como imágenes PNG o JPG no pueden ser parseados por la mayoría de los ATS.", answer:true,
+       feedback:"VERDADERO. Los ATS necesitan texto extraíble. Las imágenes requieren OCR, que no todos los sistemas tienen integrado, y suelen generar errores."},
+      {text:"Un CV en PDF siempre es compatible con todos los sistemas ATS del mercado.", answer:false,
+       feedback:"FALSO. Existen PDFs 'nativos' (texto seleccionable) y PDFs 'escaneados' (imagen). Solo los primeros son parseables de forma confiable."},
+      {text:"El orden de las secciones en un CV (educación, experiencia, habilidades) puede afectar cómo el ATS extrae la información.", answer:true,
+       feedback:"VERDADERO. Los ATS buscan patrones en posiciones específicas. Un CV con secciones en orden inusual puede generar errores de clasificación."},
+    ]
+  },
+
+  // LV2 – MCQ: parsing formats
+  {
+    id:2, topic:"PARSING DE CVs", color:"#00e5ff", type:"mcq", pts:100,
+    title:"¿Qué formato de CV es más compatible con un ATS?",
+    body:"Un candidato muy calificado te avisa que aplicó pero el ATS no registró su experiencia correctamente. Al revisar su CV, ves el diseño a continuación. ¿Cuál es la causa más probable del error de parsing y qué deberías recomendarle?",
+    context:"El CV del candidato usa: diseño en dos columnas, íconos para separar secciones, foto de perfil incrustada, fuente personalizada descargada, y está guardado como PDF escaneado desde papel impreso.",
+    options:[
+      {id:"a", text:"La foto de perfil está causando que el ATS confunda datos de identidad con experiencia laboral.", correct:false,
+       feedback:"Incorrecto. Las fotos pueden ignorarse, pero raramente causan errores de parsing graves."},
+      {id:"b", text:"El PDF escaneado + diseño en columnas es la combinación más problemática: el ATS no puede extraer texto de imágenes y las columnas mezclan la información.", correct:true,
+       feedback:"¡Correcto! PDF escaneado significa que es una imagen sin texto extraíble. Las columnas añaden confusión al orden de lectura. Recomiéndale un CV en Word o PDF nativo de una sola columna."},
+      {id:"c", text:"La fuente personalizada hace que el ATS no reconozca las letras y descarte el documento.", correct:false,
+       feedback:"Incorrecto. Las fuentes no estándar pueden causar problemas menores, pero no son el factor principal cuando hay un PDF escaneado."},
+      {id:"d", text:"El ATS tiene un bug. Todos los formatos de CV deberían ser igualmente compatibles con sistemas modernos.", correct:false,
+       feedback:"Incorrecto. No es un bug: los ATS tienen limitaciones técnicas reales y documentadas con ciertos formatos. El reclutador debe conocerlas."},
+    ]
+  },
+
+  // LV3 – Match: ATS config terms
+  {
+    id:3, topic:"CONFIGURACIÓN Y FILTROS", color:"#ff9f1c", type:"match", pts:100,
+    title:"Empareja: conceptos de configuración del ATS",
+    body:"Conecta cada término técnico del ATS con su descripción correcta. Haz clic en un término y luego en su definición.",
+    pairs:[
+      {left:{id:"l1",text:"Knockout Questions"},   right:{id:"r1",text:"Preguntas eliminatorias automáticas que descartan candidatos si no cumplen un requisito mínimo (ej. ¿Tienes licencia de conducir?)."}},
+      {left:{id:"l2",text:"Pipeline Stage"},        right:{id:"r2",text:"Etapa del proceso de selección donde se encuentra el candidato (screening, entrevista, oferta, contratado, descartado)."}},
+      {left:{id:"l3",text:"Boolean Search"},        right:{id:"r3",text:"Búsqueda avanzada usando operadores AND, OR, NOT para filtrar candidatos por combinaciones de palabras clave."}},
+      {left:{id:"l4",text:"Candidate Score"},       right:{id:"r4",text:"Puntuación automática que el ATS asigna a cada candidato según qué tan bien su perfil coincide con los requisitos del puesto."}},
+      {left:{id:"l5",text:"Disposition Code"},      right:{id:"r5",text:"Código estándar que registra la razón por la que un candidato fue descartado, importante para auditorías de equidad."}},
+    ]
+  },
+
+  // LV4 – CV error finder
+  {
+    id:4, topic:"ERRORES COMUNES", color:"#ff4d6d", type:"cv_errors", pts:100,
+    title:"Detecta los errores que rompen el ATS",
+    body:"El siguiente CV tiene <strong>4 problemas</strong> que causarán fallas de parsing o bajo ranking en el ATS. Haz clic en cada elemento problemático para identificarlo.",
+    errors:[
+      {id:"err1", text:"[TABLA: Empresa | Puesto | Años]", label:"Formato tabla", feedback:"Las tablas confunden el parser. El ATS mezclará empresa, puesto y fechas en campos incorrectos."},
+      {id:"err2", text:"Responsable de 'muchas cosas importantes'", label:"Sin palabras clave", feedback:"Frases vagas sin términos técnicos específicos no activan las palabras clave que el ATS busca para el ranking."},
+      {id:"err3", text:"Ver portafolio: enlace_imagen.jpg", feedback:"Los ATS no pueden acceder ni procesar imágenes externas. Este 'enlace' no aporta nada al ranking.", label:"Enlace a imagen"},
+      {id:"err4", text:"Habilidades: ⭐⭐⭐⭐ Excel | ⭐⭐⭐ Python", label:"Íconos en habilidades", feedback:"Los íconos (estrellas, barras) son incomprensibles para el ATS. Solo detecta texto plano como 'Excel avanzado' o 'Python'."},
+    ],
+    okLines:[
+      "María González | maria@email.com | +52 55 1234 5678",
+      "Licenciatura en Administración de Empresas – UNAM (2018)",
+      "Experiencia: Analista de RRHH – Empresa XYZ (2019-2023)",
+      "Certificaciones: SHRM-CP, Google Analytics",
+    ]
+  },
+
+  // LV5 – Sort: ATS config priority
+  {
+    id:5, topic:"CONFIGURACIÓN Y FILTROS", color:"#ff9f1c", type:"sort", pts:100,
+    title:"Ordena: pasos para configurar un ATS correctamente",
+    body:"Al implementar un nuevo ATS, el orden de configuración importa. Arrastra los pasos del <strong>1 (primero) al 5 (último)</strong> según la secuencia correcta de implementación.",
+    correctOrder:["s3","s1","s5","s2","s4"],
+    items:[
+      {id:"s1", text:"Definir los campos obligatorios del formulario de aplicación y las knockout questions por tipo de puesto"},
+      {id:"s2", text:"Capacitar al equipo de RRHH en el uso del sistema y establecer normas de disposición de candidatos"},
+      {id:"s3", text:"Mapear los flujos de trabajo del proceso de selección existente antes de tocar el sistema"},
+      {id:"s4", text:"Auditar los primeros 30 días: revisar candidatos descartados automáticamente para detectar falsos negativos"},
+      {id:"s5", text:"Integrar el ATS con las fuentes de candidatos: portales, LinkedIn, página de carreras corporativa"},
+    ],
+    feedbacks:[
+      "1°: Mapear el proceso primero evita configurar el ATS a ciegas. El sistema debe reflejar la realidad de tu empresa.",
+      "2°: Definir campos y knockout questions antes de publicar evita recibir aplicaciones incompatibles con el sistema.",
+      "3°: Integrar fuentes después de configurar los formularios garantiza que los datos lleguen bien estructurados.",
+      "4°: Capacitar al equipo antes de usar el sistema en producción reduce errores y resistencia al cambio.",
+      "5°: Auditar falsos negativos en los primeros 30 días es crítico para detectar candidatos calificados descartados por error.",
+    ]
+  },
+
+  // LV6 – MCQ multi: metrics
+  {
+    id:6, topic:"MÉTRICAS Y REPORTES", color:"#06ffa5", type:"mcq_multi", pts:100,
+    title:"¿Qué métricas del ATS son más accionables?",
+    body:"Tu directora de RRHH te pide el reporte mensual del ATS. De las siguientes métricas disponibles, selecciona las <strong>3 más accionables</strong> para mejorar el proceso de reclutamiento (las que más te ayudan a tomar decisiones concretas).",
+    options:[
+      {id:"m1", text:"Time-to-Fill: días promedio desde apertura de vacante hasta firma de oferta.", correct:true,
+       feedback:"✅ Clave. Muestra la eficiencia global del proceso e identifica cuellos de botella por etapa."},
+      {id:"m2", text:"Número total de CVs recibidos en el mes.", correct:false,
+       feedback:"❌ Métrica de volumen, no de calidad. Sin contexto de conversión, no indica si el proceso es eficiente."},
+      {id:"m3", text:"Source of Hire: qué canal (LinkedIn, referido, portal) generó las contrataciones finales.", correct:true,
+       feedback:"✅ Esencial. Permite invertir el presupuesto de atracción en los canales con mayor ROI real."},
+      {id:"m4", text:"Offer Acceptance Rate: porcentaje de ofertas aceptadas vs. enviadas.", correct:true,
+       feedback:"✅ Muy accionable. Una tasa baja señala problemas de competitividad salarial o mala experiencia del candidato."},
+      {id:"m5", text:"Número de veces que se exportó el reporte del ATS a Excel.", correct:false,
+       feedback:"❌ Métrica de uso del sistema, no del proceso de reclutamiento. No genera decisiones de negocio."},
+    ],
+    correctCount:3
+  },
+
+  // LV7 – True/False: ATS errors & best practices
+  {
+    id:7, topic:"ERRORES COMUNES", color:"#ff4d6d", type:"tf", pts:100,
+    title:"Errores críticos al operar un ATS: ¿verdad o mito?",
+    body:"Los errores de operación pueden hacer que un ATS trabaje en tu contra. Indica si cada afirmación sobre errores comunes es <strong>VERDADERA</strong> o <strong>FALSA</strong>.",
+    statements:[
+      {text:"Configurar el ATS para rechazar automáticamente candidatos sin título universitario es siempre una práctica legítima y sin riesgos.", answer:false,
+       feedback:"FALSO. Esta configuración puede crear sesgos discriminatorios y problemas legales, además de excluir talento calificado. Debe evaluarse caso por caso con justificación de negocio."},
+      {text:"No comunicar a los candidatos rechazados es un error que daña el employer branding de la empresa.", answer:true,
+       feedback:"VERDADERO. El 72% de los candidatos que tienen mala experiencia en el proceso comparten su opinión. El ATS debe automatizar comunicaciones de cierre respetuosas."},
+      {text:"Usar las mismas palabras clave para todos los puestos de la empresa ahorra tiempo y es una buena práctica.", answer:false,
+       feedback:"FALSO. Cada puesto tiene su propio lenguaje técnico. Palabras clave genéricas generan rankings incorrectos y candidatos mal calificados."},
+      {text:"Un ATS puede perpetuar sesgos si fue entrenado o configurado con datos históricos de contrataciones que ya tenían sesgos.", answer:true,
+       feedback:"VERDADERO. Si históricamente contrataste cierto perfil demográfico, el ATS puede aprender a priorizar ese patrón. Auditar los algoritmos de ranking es esencial."},
+    ]
+  }
+];
+
+// ═══════════════════════════════════
+// STATE
+// ═══════════════════════════════════
+let curLv=0, totalPts=0, history=[];
+let tfAnswers={}, mcqSelected=null, matchState={}, cvFound=[], orderArr=[], mcqMultiSelected=[];
+let dragSrc=null, touchCard=null, touchClone=null, touchOffX=0, touchOffY=0;
+
+// ═══════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById('screen-'+id);
+  el.classList.add('active');el.style.animation='none';el.offsetHeight;el.style.animation='';
+}
+function startGame(){curLv=0;totalPts=0;history=[];renderLevel();showScreen('game');}
+function restartGame(){showScreen('intro');}
+
+// ═══════════════════════════════════
+// RENDER DISPATCHER
+// ═══════════════════════════════════
+function renderLevel(){
+  const lv=LEVELS[curLv];
+  tfAnswers={};mcqSelected=null;matchState={leftSel:null,pairs:{}};
+  cvFound=[];orderArr=[];mcqMultiSelected=[];
+
+  // header
+  document.getElementById('prog-fill').style.width=((curLv/LEVELS.length)*100)+'%';
+  const tag=document.getElementById('g-tag');
+  tag.textContent=lv.topic;tag.style.color=lv.color;
+  tag.style.border='1px solid '+lv.color+'44';tag.style.background=lv.color+'11';
+  document.getElementById('g-pts-val').textContent=totalPts;
+  document.getElementById('q-meta').style.color=lv.color;
+  document.getElementById('q-meta').textContent='NIVEL '+(curLv+1)+' / '+LEVELS.length+' · '+lv.topic;
+  document.getElementById('q-title').textContent=lv.title;
+  document.getElementById('q-body').innerHTML=lv.body;
+
+  // hide feedback & buttons
+  const fp=document.getElementById('fb-panel');
+  fp.classList.remove('show');fp.style.display='none';
+  document.getElementById('btn-check').classList.remove('show');
+  document.getElementById('btn-next').classList.remove('show');
+
+  const area=document.getElementById('game-area');area.innerHTML='';
+
+  if(lv.type==='tf')         renderTF(lv,area);
+  else if(lv.type==='mcq')   renderMCQ(lv,area);
+  else if(lv.type==='match') renderMatch(lv,area);
+  else if(lv.type==='cv_errors') renderCVErrors(lv,area);
+  else if(lv.type==='sort')  renderSort(lv,area);
+  else if(lv.type==='mcq_multi') renderMCQMulti(lv,area);
+}
+
+// ═══════════════════════════════════
+// TRUE / FALSE
+// ═══════════════════════════════════
+function renderTF(lv,area){
+  lv.statements.forEach((st,i)=>{
+    const wrap=document.createElement('div');
+    wrap.style.cssText='background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:14px;';
+    const stText=document.createElement('div');
+    stText.style.cssText='font-size:13px;color:var(--text);line-height:1.85;margin-bottom:14px;';
+    stText.textContent=(i+1)+'. '+st.text;
+    wrap.appendChild(stText);
+    const opts=document.createElement('div');
+    opts.className='tf-options';
+    ['Verdadero','Falso'].forEach(label=>{
+      const btn=document.createElement('button');
+      btn.className='tf-btn';
+      btn.textContent=label;
+      btn.dataset.stIdx=i;btn.dataset.val=label==='Verdadero'?'true':'false';
+      btn.id='tf-'+i+'-'+btn.dataset.val;
+      btn.onclick=()=>selectTF(i,label==='Verdadero',btn);
+      opts.appendChild(btn);
+    });
+    wrap.appendChild(opts);
+    area.appendChild(wrap);
+    tfAnswers[i]=null;
+  });
+}
+function selectTF(idx,val,btn){
+  if(document.getElementById('tf-'+idx+'-true').classList.contains('locked'))return;
+  tfAnswers[idx]=val;
+  ['true','false'].forEach(v=>{
+    const b=document.getElementById('tf-'+idx+'-'+v);
+    b.classList.remove('selected-true','selected-false');
+  });
+  btn.classList.add(val?'selected-true':'selected-false');
+  checkTFReady();
+}
+function checkTFReady(){
+  const lv=LEVELS[curLv];
+  if(Object.values(tfAnswers).every(v=>v!==null))showCheckBtn();
+}
+
+// ═══════════════════════════════════
+// MCQ SINGLE
+// ═══════════════════════════════════
+function renderMCQ(lv,area){
+  if(lv.context){
+    const ctx=document.createElement('div');
+    ctx.style.cssText='background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.15);border-left:3px solid var(--cyan);border-radius:8px;padding:14px 16px;margin-bottom:16px;font-size:11px;color:#7ba8bc;line-height:1.85;';
+    ctx.innerHTML='<span style="font-size:9px;letter-spacing:3px;color:var(--cyan);display:block;margin-bottom:6px;">CONTEXTO DEL CV</span>'+lv.context;
+    area.appendChild(ctx);
+  }
+  const wrap=document.createElement('div');wrap.className='mcq-options';
+  lv.options.forEach(opt=>{
+    const div=document.createElement('div');div.className='mcq-opt';div.id='mcq-'+opt.id;
+    div.innerHTML=`<div class="mcq-badge">${opt.id.toUpperCase()}</div><div class="mcq-text">${opt.text}</div>`;
+    div.onclick=()=>selectMCQ(opt.id,div);
+    wrap.appendChild(div);
+  });
+  area.appendChild(wrap);
+}
+function selectMCQ(id,div){
+  if(div.classList.contains('locked'))return;
+  mcqSelected=id;
+  document.querySelectorAll('.mcq-opt').forEach(d=>d.classList.remove('selected'));
+  div.classList.add('selected');
+  div.querySelector('.mcq-badge').style.color='var(--cyan)';
+  showCheckBtn();
+}
+
+// ═══════════════════════════════════
+// MCQ MULTI
+// ═══════════════════════════════════
+function renderMCQMulti(lv,area){
+  const hint=document.createElement('div');
+  hint.style.cssText='font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:12px;';
+  hint.textContent='Selecciona exactamente '+lv.correctCount+' opciones';
+  area.appendChild(hint);
+  const wrap=document.createElement('div');wrap.className='mcq-options';
+  lv.options.forEach(opt=>{
+    const div=document.createElement('div');div.className='mcq-opt';div.id='mcqm-'+opt.id;
+    div.innerHTML=`<div class="mcq-badge">${opt.id.toUpperCase()}</div><div class="mcq-text">${opt.text}</div>`;
+    div.onclick=()=>selectMCQMulti(opt.id,div,lv.correctCount);
+    wrap.appendChild(div);
+  });
+  area.appendChild(wrap);
+}
+function selectMCQMulti(id,div,max){
+  if(div.classList.contains('locked'))return;
+  const idx=mcqMultiSelected.indexOf(id);
+  if(idx>-1){mcqMultiSelected.splice(idx,1);div.classList.remove('selected');div.querySelector('.mcq-badge').style.color='var(--muted)';}
+  else{
+    if(mcqMultiSelected.length>=max)return;
+    mcqMultiSelected.push(id);div.classList.add('selected');div.querySelector('.mcq-badge').style.color='var(--cyan)';
+  }
+  if(mcqMultiSelected.length===max)showCheckBtn(); else document.getElementById('btn-check').classList.remove('show');
+}
+
+// ═══════════════════════════════════
+// MATCH
+// ═══════════════════════════════════
+function renderMatch(lv,area){
+  const grid=document.createElement('div');grid.className='match-layout';
+  // left col
+  const lCol=document.createElement('div');
+  const lLbl=document.createElement('div');lLbl.className='match-col-label';lLbl.textContent='TÉRMINOS';
+  lCol.appendChild(lLbl);
+  lv.pairs.forEach(p=>{
+    const item=document.createElement('div');item.className='match-item';item.id='ml-'+p.left.id;
+    item.dataset.matchId=p.left.id;item.dataset.side='left';
+    item.innerHTML='<span class="match-dot"></span>'+p.left.text;
+    item.onclick=()=>handleMatchClick('left',p.left.id,item);
+    lCol.appendChild(item);
+  });
+  grid.appendChild(lCol);
+  // right col
+  const rCol=document.createElement('div');
+  const rLbl=document.createElement('div');rLbl.className='match-col-label';rLbl.textContent='DEFINICIONES';
+  rCol.appendChild(rLbl);
+  const shuffled=[...lv.pairs].sort(()=>Math.random()-.5);
+  shuffled.forEach(p=>{
+    const item=document.createElement('div');item.className='match-item';item.id='mr-'+p.right.id;
+    item.dataset.matchId=p.right.id;item.dataset.side='right';
+    item.innerHTML=p.right.text;
+    item.onclick=()=>handleMatchClick('right',p.right.id,item);
+    rCol.appendChild(item);
+  });
+  grid.appendChild(rCol);
+  area.appendChild(grid);
+}
+function handleMatchClick(side,id,el){
+  if(el.classList.contains('matched-correct')||el.classList.contains('matched-wrong'))return;
+  const lv=LEVELS[curLv];
+  if(side==='left'){
+    document.querySelectorAll('.match-item[data-side="left"]').forEach(e=>e.classList.remove('active'));
+    if(matchState.leftSel===id){matchState.leftSel=null;return;}
+    matchState.leftSel=id;el.classList.add('active');
+  } else {
+    if(!matchState.leftSel)return;
+    const leftId=matchState.leftSel;
+    // find correct pair
+    const pair=lv.pairs.find(p=>p.left.id===leftId);
+    const correct=pair&&pair.right.id===id;
+    matchState.pairs[leftId]=id;
+    const leftEl=document.getElementById('ml-'+leftId);
+    leftEl.classList.remove('active');
+    if(correct){leftEl.classList.add('matched-correct');el.classList.add('matched-correct');}
+    else{leftEl.classList.add('matched-wrong');el.classList.add('matched-wrong');}
+    leftEl.classList.add('locked');el.classList.add('locked');
+    matchState.leftSel=null;
+    if(Object.keys(matchState.pairs).length===lv.pairs.length)showCheckBtn();
+  }
+}
+
+// ═══════════════════════════════════
+// CV ERRORS
+// ═══════════════════════════════════
+function renderCVErrors(lv,area){
+  const hint=document.createElement('div');hint.className='cv-hint';
+  hint.textContent='Haz clic en los 4 elementos problemáticos del CV →';
+  area.appendChild(hint);
+  const counter=document.createElement('div');counter.className='error-counter';counter.id='err-counter';
+  counter.innerHTML='Encontrados: <span id="err-found">0</span> / 4';
+  area.appendChild(counter);
+  const box=document.createElement('div');box.className='cv-box';
+  // build cv lines interleaved
+  const allLines=[
+    {type:'ok', text:lv.okLines[0]},
+    {type:'ok', text:lv.okLines[1]},
+    {type:'err', err:lv.errors[0]},
+    {type:'ok', text:lv.okLines[2]},
+    {type:'err', err:lv.errors[1]},
+    {type:'err', err:lv.errors[2]},
+    {type:'ok', text:lv.okLines[3]},
+    {type:'err', err:lv.errors[3]},
+  ];
+  allLines.forEach(line=>{
+    const row=document.createElement('div');row.className='cv-line';
+    if(line.type==='ok'){
+      row.innerHTML='<span class="cv-ok">'+line.text+'</span>';
+    } else {
+      const btn=document.createElement('span');btn.className='cv-error';
+      btn.id='cv-err-'+line.err.id;btn.textContent=line.err.text;
+      btn.onclick=()=>markError(line.err.id,btn);
+      row.appendChild(btn);
+    }
+    box.appendChild(row);
+  });
+  area.appendChild(box);
+}
+function markError(id,btn){
+  if(btn.classList.contains('found'))return;
+  btn.classList.add('found');
+  cvFound.push(id);
+  document.getElementById('err-found').textContent=cvFound.length;
+  if(cvFound.length===4)showCheckBtn();
+}
+
+// ═══════════════════════════════════
+// SORT (drag)
+// ═══════════════════════════════════
+function renderSort(lv,area){
+  const wrap=document.createElement('div');
+  // pool
+  const poolDiv=document.createElement('div');poolDiv.className='sort-pool';
+  const poolLbl=document.createElement('div');poolLbl.className='sort-pool-lbl';
+  poolLbl.textContent='PASOS — ARRASTRA AL ORDEN CORRECTO ↓';
+  poolDiv.appendChild(poolLbl);
+  const pool=document.createElement('div');pool.id='sort-pool';pool.className='cards-pool';
+  pool.style.flexDirection='column';
+  const shuffled=[...lv.items].sort(()=>Math.random()-.5);
+  shuffled.forEach(item=>{pool.appendChild(makeDCard(item.id,item.text));});
+  poolDiv.appendChild(pool);wrap.appendChild(poolDiv);
+  // slots
+  const slotDiv=document.createElement('div');slotDiv.className='sort-zone';
+  const slotLbl=document.createElement('div');slotLbl.className='sort-zone-lbl';
+  slotLbl.textContent='SECUENCIA CORRECTA (1 = PRIMERO)';
+  slotDiv.appendChild(slotLbl);
+  const slotsWrap=document.createElement('div');slotsWrap.className='sort-slots';
+  for(let i=0;i<lv.items.length;i++){
+    const sl=document.createElement('div');sl.className='sort-slot';sl.id='sslot-'+i;sl.dataset.slot=i;
+    sl.innerHTML='<span style="color:var(--muted);font-size:10px;">'+(i+1)+'&nbsp;&nbsp;Arrastra aquí…</span>';
+    setupSlotDrop(sl);slotsWrap.appendChild(sl);
+  }
+  slotDiv.appendChild(slotsWrap);wrap.appendChild(slotDiv);
+  area.appendChild(wrap);
+}
+function makeDCard(id,text){
+  const c=document.createElement('div');c.className='dcard';c.id='dc-'+id;c.dataset.itemId=id;
+  c.draggable=true;c.innerHTML=text+'<span class="ri"></span>';
+  c.addEventListener('dragstart',onDS);c.addEventListener('dragend',onDE);
+  c.addEventListener('touchstart',onTS,{passive:true});
+  c.addEventListener('touchmove',onTM,{passive:false});
+  c.addEventListener('touchend',onTE);
+  return c;
+}
+function setupSlotDrop(el){
+  el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drop-target');});
+  el.addEventListener('dragleave',()=>el.classList.remove('drop-target'));
+  el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('drop-target');if(dragSrc)doSlotDrop(el,dragSrc);});
+}
+function doSlotDrop(sl,card){
+  const slotIdx=parseInt(sl.dataset.slot);
+  const itemId=card.dataset.itemId;
+  const existing=sl.querySelector('.dcard');
+  if(existing){
+    const pool=document.getElementById('sort-pool');
+    existing.parentNode.removeChild(existing);
+    pool.appendChild(existing);
+    const pos=orderArr.indexOf(existing.dataset.itemId);
+    if(pos>-1)orderArr[pos]=null;
+  }
+  const prevIdx=orderArr.indexOf(itemId);
+  if(prevIdx>-1){
+    const ps=document.getElementById('sslot-'+prevIdx);
+    ps.innerHTML='<span style="color:var(--muted);font-size:10px;">'+(prevIdx+1)+'&nbsp;&nbsp;Arrastra aquí…</span>';
+    setupSlotDrop(ps);orderArr[prevIdx]=null;
+  } else {card.parentNode&&card.parentNode.removeChild(card);}
+  sl.innerHTML='';sl.appendChild(card);sl.classList.add('filled');
+  while(orderArr.length<=slotIdx)orderArr.push(null);
+  orderArr[slotIdx]=itemId;
+  const lv=LEVELS[curLv];
+  if(orderArr.filter(Boolean).length===lv.items.length)showCheckBtn(); else document.getElementById('btn-check').classList.remove('show');
+}
+// drag events
+function onDS(e){dragSrc=this;this.classList.add('dragging');e.dataTransfer.effectAllowed='move';}
+function onDE(){this.classList.remove('dragging');dragSrc=null;}
+// touch
+function onTS(e){
+  touchCard=this;const t=e.touches[0];const r=this.getBoundingClientRect();
+  touchOffX=t.clientX-r.left;touchOffY=t.clientY-r.top;
+  touchClone=this.cloneNode(true);
+  touchClone.style.cssText=`position:fixed;width:${r.width}px;opacity:.8;z-index:9999;pointer-events:none;left:${r.left}px;top:${r.top}px;`;
+  document.body.appendChild(touchClone);
+}
+function onTM(e){if(!touchClone)return;e.preventDefault();const t=e.touches[0];touchClone.style.left=(t.clientX-touchOffX)+'px';touchClone.style.top=(t.clientY-touchOffY)+'px';}
+function onTE(e){
+  if(!touchClone)return;
+  document.body.removeChild(touchClone);touchClone=null;
+  const t=e.changedTouches[0];
+  const target=document.elementFromPoint(t.clientX,t.clientY);
+  if(target){const sl=target.closest('[data-slot]');if(sl&&touchCard){dragSrc=touchCard;doSlotDrop(sl,touchCard);}}
+  touchCard=null;dragSrc=null;
+}
+
+// ═══════════════════════════════════
+// CHECK BUTTON
+// ═══════════════════════════════════
+function showCheckBtn(){document.getElementById('btn-check').classList.add('show');}
+
+// ═══════════════════════════════════
+// CHECK ANSWER
+// ═══════════════════════════════════
+function checkAnswer(){
+  const lv=LEVELS[curLv];
+  let correct=0,total=0;
+  const fi=document.getElementById('fb-items');fi.innerHTML='';
+  const addRow=(ok,text)=>{const r=document.createElement('div');r.className='fb-row '+(ok?'ok':'bad');r.innerHTML=`<span class="fb-icon">${ok?'✅':'❌'}</span><span>${text}</span>`;fi.appendChild(r);};
+  const addInfo=(text)=>{const r=document.createElement('div');r.className='fb-row info';r.innerHTML=`<span class="fb-icon">ℹ️</span><span>${text}</span>`;fi.appendChild(r);};
+
+  if(lv.type==='tf'){
+    lv.statements.forEach((st,i)=>{
+      total++;const userAns=tfAnswers[i];const ok=userAns===st.answer;if(ok)correct++;
+      ['true','false'].forEach(v=>{const b=document.getElementById('tf-'+i+'-'+v);b.classList.add('locked');});
+      const trueBtn=document.getElementById('tf-'+i+'-true');
+      const falseBtn=document.getElementById('tf-'+i+'-false');
+      if(st.answer===true)trueBtn.classList.add('correct'); else falseBtn.classList.add('correct');
+      if(userAns!==null&&userAns!==st.answer){(userAns?trueBtn:falseBtn).classList.add('wrong');}
+      addRow(ok,(i+1)+'. '+st.feedback);
+    });
+  }
+  else if(lv.type==='mcq'){
+    total=1;const opt=lv.options.find(o=>o.id===mcqSelected);
+    document.querySelectorAll('.mcq-opt').forEach(d=>{d.classList.add('locked');});
+    lv.options.forEach(o=>{
+      const el=document.getElementById('mcq-'+o.id);
+      if(o.correct)el.classList.add('correct');
+      else if(o.id===mcqSelected&&!o.correct)el.classList.add('wrong');
+    });
+    if(opt&&opt.correct){correct=1;addRow(true,opt.feedback);}
+    else{lv.options.forEach(o=>{addRow(o.id===mcqSelected&&!o.correct?false:o.correct,o.feedback);});}
+  }
+  else if(lv.type==='mcq_multi'){
+    total=lv.correctCount;
+    document.querySelectorAll('.mcq-opt').forEach(d=>d.classList.add('locked'));
+    lv.options.forEach(o=>{
+      const el=document.getElementById('mcqm-'+o.id);
+      if(o.correct){el.classList.add('correct');if(mcqMultiSelected.includes(o.id))correct++;}
+      else if(mcqMultiSelected.includes(o.id))el.classList.add('wrong');
+      addRow(o.correct,o.feedback);
+    });
+  }
+  else if(lv.type==='match'){
+    total=lv.pairs.length;
+    lv.pairs.forEach(p=>{
+      const userRight=matchState.pairs[p.left.id];
+      const ok=userRight===p.right.id;if(ok)correct++;
+      addRow(ok,p.left.text+' → '+p.right.text.substring(0,60)+'…');
+    });
+  }
+  else if(lv.type==='cv_errors'){
+    total=lv.errors.length;
+    lv.errors.forEach(err=>{
+      const found=cvFound.includes(err.id);if(found)correct++;
+      const btn=document.getElementById('cv-err-'+err.id);
+      if(btn){btn.classList.add(found?'found':'missed');btn.classList.add('locked');}
+      addRow(found,'['+err.label+']: '+err.feedback);
+    });
+  }
+  else if(lv.type==='sort'){
+    total=lv.items.length;
+    lv.correctOrder.forEach((id,idx)=>{
+      const ok=orderArr[idx]===id;if(ok)correct++;
+      const card=document.getElementById('dc-'+id);
+      if(card){card.classList.add(ok?'dc-correct':'dc-wrong');card.querySelector('.ri').textContent=ok?'✓':'✗';card.style.pointerEvents='none';}
+      addRow(ok,lv.feedbacks[idx]);
+    });
+  }
+
+  const pct=Math.round((correct/total)*100);
+  const pts=Math.round((correct/total)*lv.pts);
+  totalPts+=pts;
+  document.getElementById('g-pts-val').textContent=totalPts;
+
+  document.getElementById('fb-score').textContent=correct+'/'+total+' correctos';
+  document.getElementById('fb-score').style.color=pct>=70?'var(--green)':pct>=40?'var(--orange)':'var(--red)';
+  document.getElementById('fb-pts-label').textContent='+ '+pts+' PUNTOS';
+  document.getElementById('fb-headline').textContent=pct>=80?'¡Excelente dominio del tema!':pct>=50?'Buen intento — revisa las explicaciones':'Estudia los conceptos antes de continuar';
+
+  const fp=document.getElementById('fb-panel');fp.style.display='block';fp.classList.add('show');
+  document.getElementById('btn-check').classList.remove('show');
+  const btnNext=document.getElementById('btn-next');btnNext.classList.add('show');
+  btnNext.textContent=curLv+1>=LEVELS.length?'VER RESULTADOS FINALES →':'SIGUIENTE NIVEL →';
+
+  history.push({topic:lv.topic,color:lv.color,title:lv.title,correct,total,pts,max:lv.pts});
+}
+
+// ═══════════════════════════════════
+// NEXT LEVEL
+// ═══════════════════════════════════
+function nextLevel(){
+  curLv++;
+  if(curLv>=LEVELS.length){showResults();return;}
+  renderLevel();
+  document.getElementById('screen-game').scrollIntoView({behavior:'smooth'});
+}
+
+// ═══════════════════════════════════
+// RESULTS
+// ═══════════════════════════════════
+function showResults(){
+  const pct=Math.round((totalPts/700)*100);
+  const tiers=[
+    {min:85,trophy:'🏆',title:'Experto/a en ATS',msg:'¡Dominas los Applicant Tracking Systems! Entiendes el parsing, la configuración, los errores críticos y las métricas clave. Eres un activo estratégico para cualquier equipo de RRHH.'},
+    {min:60,trophy:'📡',title:'Especialista en Formación',msg:'Tienes sólidas bases en ATS. Refuerza la configuración de filtros y el análisis de métricas para llevar tu proceso de reclutamiento al siguiente nivel.'},
+    {min:0, trophy:'🌱',title:'Aprendiz de ATS',msg:'Estás dando los primeros pasos. El ATS es una herramienta poderosa cuando se domina. ¡Vuelve a jugar para consolidar los conceptos clave!'}
+  ];
+  const tier=tiers.find(t=>pct>=t.min);
+  document.getElementById('res-trophy').textContent=tier.trophy;
+  document.getElementById('res-title').textContent=tier.title;
+  document.getElementById('res-score').textContent=totalPts;
+  document.getElementById('res-msg').textContent=tier.msg;
+  const hist=document.getElementById('res-hist');hist.innerHTML='';
+  history.forEach(r=>{
+    const ok=r.pts/r.max>=0.7;
+    const d=document.createElement('div');d.className='rh-item '+(ok?'ok':'fail');
+    d.innerHTML=`<span style="font-size:15px">${ok?'✅':'❌'}</span>
+      <span class="rh-tag" style="color:${r.color}">${r.topic}</span>
+      <span class="rh-name">${r.correct}/${r.total} · ${r.pts} pts</span>`;
+    hist.appendChild(d);
+  });
+  document.getElementById('prog-fill').style.width='100%';
+  showScreen('results');
+}
+</script>
+</body>
+</html>
